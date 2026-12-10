@@ -15,7 +15,7 @@ import java.math.RoundingMode
 private val CATEGORIES = listOf("餐饮", "交通", "购物", "居家", "娱乐", "医疗", "教育", "工资", "其他")
 
 /** 元转分：必须走 BigDecimal，直接 (a*100).toLong() 会因 0.29*100=28.999... 丢一分 */
-private fun yuanToCents(s: String): Long? = s.toDoubleOrNull()?.let {
+fun yuanToCents(s: String): Long? = s.toDoubleOrNull()?.let {
     BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact()
 }
 
