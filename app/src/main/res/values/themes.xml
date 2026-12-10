@@ -1,0 +1,4 @@
+<resources>
+    <!-- 用系统自带主题打底，界面颜色由 Compose 控制 -->
+    <style name="Theme.Ledger" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

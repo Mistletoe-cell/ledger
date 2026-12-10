@@ -1,0 +1,126 @@
+package com.example.ledger.ui.screens
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.ledger.data.Bill
+import com.example.ledger.data.RecurringTemplate
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+private val CATEGORIES = listOf("餐饮", "交通", "购物", "居家", "娱乐", "医疗", "教育", "工资", "其他")
+
+/** 元转分：必须走 BigDecimal，直接 (a*100).toLong() 会因 0.29*100=28.999... 丢一分 */
+private fun yuanToCents(s: String): Long? = s.toDoubleOrNull()?.let {
+    BigDecimal.valueOf(it).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact()
+}
+
+@Composable
+fun BillDialog(bill: Bill?, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
+               onDelete: ((Bill) -> Unit)? = null) {
+    var amount by remember(bill) { mutableStateOf(bill?.amountCents?.let { "%.2f".format(it / 100.0) } ?: "") }
+    var type by remember(bill) { mutableIntStateOf(bill?.type ?: 0) }
+    var category by remember(bill) { mutableStateOf(bill?.category ?: "餐饮") }
+    var note by remember(bill) { mutableStateOf(bill?.note ?: "") }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete && bill != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("确认删除") },
+            text = { Text("删除后无法恢复，确定要删除这笔账单吗？") },
+            confirmButton = {
+                TextButton(onClick = { onDelete?.invoke(bill); confirmDelete = false }) {
+                    Text("删除", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } }
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (bill == null) "记一笔" else "编辑账单") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = amount, onValueChange = { amount = it },
+                    label = { Text("金额（元）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = type == 0, onClick = { type = 0 }, label = { Text("支出") })
+                    FilterChip(selected = type == 1, onClick = { type = 1 }, label = { Text("收入") })
+                }
+                Text("分类：", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    CATEGORIES.forEach {
+                        FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) })
+                    }
+                }
+                OutlinedTextField(value = note, onValueChange = { note = it },
+                    label = { Text("备注（可选）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                if (bill != null && onDelete != null) {
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text("删除这笔", color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val cents = yuanToCents(amount)
+                if (cents != null && cents > 0) {
+                    onSave(bill?.copy(amountCents = cents, type = type, category = category, note = note)
+                        ?: Bill(amountCents = cents, type = type, category = category,
+                                date = System.currentTimeMillis(), note = note))
+                }
+            }) { Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
+
+@Composable
+fun TemplateDialog(onDismiss: () -> Unit, onSave: (RecurringTemplate) -> Unit) {
+    var amount by remember { mutableStateOf("") }
+    var type by remember { mutableIntStateOf(0) }
+    var category by remember { mutableStateOf("房租") }
+    var day by remember { mutableStateOf("1") }
+    var note by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("添加每月固定账单") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = amount, onValueChange = { amount = it },
+                    label = { Text("金额（元）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = type == 0, onClick = { type = 0 }, label = { Text("支出") })
+                    FilterChip(selected = type == 1, onClick = { type = 1 }, label = { Text("收入") })
+                }
+                OutlinedTextField(value = day, onValueChange = { day = it },
+                    label = { Text("每月几号（1-31）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = category, onValueChange = { category = it },
+                    label = { Text("分类") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = note, onValueChange = { note = it },
+                    label = { Text("备注（可选）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("说明：每次打开 App 会自动补齐当月及之前缺失的月份。",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val cents = yuanToCents(amount)
+                val d = day.toIntOrNull()
+                if (cents != null && cents > 0 && d != null && d in 1..31) {
+                    onSave(RecurringTemplate(amountCents = cents, type = type,
+                        category = category, dayOfMonth = d, note = note))
+                }
+            }) { Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
