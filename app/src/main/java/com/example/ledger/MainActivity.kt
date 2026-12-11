@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
@@ -20,14 +21,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ledger.data.Bill
 import com.example.ledger.ui.BillViewModel
 import com.example.ledger.ui.screens.*
+import com.example.ledger.ui.theme.LedgerTheme
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) { LedgerApp() }
+            LedgerTheme {
+                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { LedgerApp() }
             }
         }
     }
@@ -46,6 +48,11 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
     ) { uri -> if (uri != null) vm.exportBills(uri) }
 
     Scaffold(
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAdd = true }, containerColor = MaterialTheme.colorScheme.primary) {
+                Icon(Icons.Default.Add, "记一笔")
+            }
+        },
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
@@ -62,7 +69,6 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (tab) {
                 0 -> HomeScreen(vm,
-                    onAdd = { showAdd = true },
                     onEdit = { editing = it },
                     onExport = { exportLauncher.launch("账单备份_${LocalDate.now()}.csv") },
                     onBudget = { showBudget = true })
