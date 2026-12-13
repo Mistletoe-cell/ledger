@@ -23,6 +23,7 @@ class BillRepository(private val db: AppDatabase) {
     }
 
     suspend fun addBill(bill: Bill)                = db.billDao().insert(bill)
+    suspend fun addBills(bills: List<Bill>)        = db.billDao().insertAll(bills)
     suspend fun updateBill(bill: Bill)             = db.billDao().update(bill)
     suspend fun deleteBill(bill: Bill)             = db.billDao().delete(bill)
     suspend fun addTemplate(t: RecurringTemplate)  = db.recurringDao().insert(t)

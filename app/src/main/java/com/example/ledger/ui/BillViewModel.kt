@@ -9,7 +9,10 @@ import com.example.ledger.data.Asset
 import com.example.ledger.data.Bill
 import com.example.ledger.data.BillRepository
 import com.example.ledger.data.ExportRepository
+import com.example.ledger.data.ImportRepository
+import com.example.ledger.data.ImportResult
 import com.example.ledger.data.RecurringTemplate
+import com.example.ledger.data.dedupKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +22,7 @@ import kotlinx.coroutines.launch
 class BillViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = BillRepository(AppDatabase.get(app))
     private val exporter = ExportRepository(app)
+    private val importer = ImportRepository(app)
 
     val bills = repo.allBills.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val templates = repo.allTemplates.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -29,6 +33,9 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _searchResults = MutableStateFlow<List<Bill>>(emptyList())
     val searchResults: StateFlow<List<Bill>> = _searchResults
+
+    private val _importResult = MutableStateFlow<ImportResult?>(null)
+    val importResult: StateFlow<ImportResult?> = _importResult
 
     init {
         viewModelScope.launch { repo.generateRecurringBills() }
@@ -51,4 +58,22 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
     fun exportBills(uri: Uri) = viewModelScope.launch {
         exporter.export(uri, repo.getAllBillsOnce())
     }
+
+    fun importBills(uri: Uri) = viewModelScope.launch {
+        val parsed = importer.parse(uri)
+        val existingKeys = repo.getAllBillsOnce().map { it.dedupKey() }.toSet()
+        val seenInFile = mutableSetOf<String>()
+        val toInsert = parsed.bills.filter { b ->
+            val key = b.dedupKey()
+            if (key in existingKeys || key in seenInFile) false else { seenInFile.add(key); true }
+        }
+        if (toInsert.isNotEmpty()) repo.addBills(toInsert)
+        _importResult.value = ImportResult(
+            imported = toInsert.size,
+            skipped = parsed.bills.size - toInsert.size,
+            errors = parsed.errors.take(20)
+        )
+    }
+
+    fun dismissImportResult() { _importResult.value = null }
 }

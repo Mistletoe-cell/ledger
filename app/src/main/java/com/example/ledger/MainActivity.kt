@@ -6,7 +6,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -18,6 +20,8 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ledger.data.Asset
 import com.example.ledger.data.Bill
@@ -51,6 +55,10 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri -> if (uri != null) vm.exportBills(uri) }
 
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) vm.importBills(uri) }
+
     // FAB 行为随标签切换：资产页加资产，其它页记一笔
     val fabLabel = if (tab == 3) "添加资产" else "记一笔"
 
@@ -81,6 +89,7 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
                 0 -> HomeScreen(vm,
                     onEdit = { editing = it },
                     onExport = { exportLauncher.launch("账单备份_${LocalDate.now()}.csv") },
+                    onImport = { importLauncher.launch(arrayOf("text/csv", "text/*", "application/vnd.ms-excel", "*/*")) },
                     onBudget = { showBudget = true })
                 1 -> ListScreen(vm, onEdit = { editing = it })
                 2 -> RecurringScreen(vm, onAddTemplate = { showTemplate = true })
@@ -122,5 +131,29 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
             onDismiss = { editingAsset = null },
             onSave = { vm.updateAsset(it); editingAsset = null },
             onDelete = { vm.deleteAsset(it); editingAsset = null })
+    }
+
+    val importResult by vm.importResult.collectAsState()
+    importResult?.let { r ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissImportResult() },
+            title = { Text("导入完成") },
+            text = {
+                Column {
+                    Text("成功导入 ${r.imported} 笔，跳过重复 ${r.skipped} 笔")
+                    if (r.errors.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("${r.errors.size} 行未能识别：", color = MaterialTheme.colorScheme.error)
+                        r.errors.take(6).forEach { Text("· $it", fontSize = 12.sp) }
+                        if (r.errors.size > 6) {
+                            Text("……其余 ${r.errors.size - 6} 行已省略", fontSize = 12.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.dismissImportResult() }) { Text("知道了") }
+            }
+        )
     }
 }

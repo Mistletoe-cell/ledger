@@ -32,6 +32,9 @@ interface BillDao {
     @Insert
     suspend fun insert(bill: Bill)
 
+    @Insert
+    suspend fun insertAll(bills: List<Bill>)
+
     @Update
     suspend fun update(bill: Bill)
 

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ fun HomeScreen(
     vm: BillViewModel,
     onEdit: (Bill) -> Unit,
     onExport: () -> Unit,
+    onImport: () -> Unit,
     onBudget: () -> Unit
 ) {
     val bills by vm.bills.collectAsState()
@@ -69,6 +71,7 @@ fun HomeScreen(
                 Text("${now.year}年${now.monthValue}月", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Row {
                     IconButton(onClick = onBudget) { Icon(Icons.Default.Savings, "预算", tint = MaterialTheme.colorScheme.primary) }
+                    IconButton(onClick = onImport) { Icon(Icons.Default.Upload, "导入", tint = MaterialTheme.colorScheme.primary) }
                     IconButton(onClick = onExport) { Icon(Icons.Default.Download, "导出", tint = MaterialTheme.colorScheme.primary) }
                 }
             }
