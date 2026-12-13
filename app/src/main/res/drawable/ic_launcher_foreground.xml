@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 钱包图标前景：白色钱包，置于自适应图标安全区内 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 钱包主体 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,40 L78,40 A6,6 0 0 1 84,46 L84,68 A6,6 0 0 1 78,74 L30,74 A6,6 0 0 1 24,68 L24,46 A6,6 0 0 1 30,40 Z" />
+
+    <!-- 翻盖（深色区分，露出内部） -->
+    <path
+        android:fillColor="#00695C"
+        android:pathData="M24,46 A6,6 0 0 1 30,40 L78,40 A6,6 0 0 1 84,46 L84,52 L24,52 Z" />
+
+    <!-- 卡扣 -->
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M48,49 L60,49 A3,3 0 0 1 63,52 L63,58 A3,3 0 0 1 60,61 L48,61 A3,3 0 0 1 45,58 L45,52 A3,3 0 0 1 48,49 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,52 L57,52 A1.5,1.5 0 0 1 58.5,53.5 L58.5,56.5 A1.5,1.5 0 0 1 57,58 L51,58 A1.5,1.5 0 0 1 49.5,56.5 L49.5,53.5 A1.5,1.5 0 0 1 51,52 Z" />
+</vector>
