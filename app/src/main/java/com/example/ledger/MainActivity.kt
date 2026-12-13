@@ -51,6 +51,7 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
     var showBudget by remember { mutableStateOf(false) }
     var showAsset by remember { mutableStateOf(false) }
     var editingAsset by remember { mutableStateOf<Asset?>(null) }
+    val assets by vm.assets.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
@@ -101,12 +102,12 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
     }
 
     if (showAdd) {
-        BillDialog(bill = null,
+        BillDialog(bill = null, assets = assets,
             onDismiss = { showAdd = false },
             onSave = { vm.addBill(it); showAdd = false })
     }
     editing?.let { bill ->
-        BillDialog(bill = bill,
+        BillDialog(bill = bill, assets = assets,
             onDismiss = { editing = null },
             onSave = { vm.updateBill(it); editing = null },
             onDelete = { vm.deleteBill(it); editing = null })

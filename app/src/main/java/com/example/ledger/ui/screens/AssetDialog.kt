@@ -27,6 +27,7 @@ fun AssetDialog(
     var category by remember(asset) { mutableStateOf(asset?.category ?: "") }
     var amount by remember(asset) { mutableStateOf(asset?.amountCents?.let { "%.2f".format(it / 100.0) } ?: "") }
     var note by remember(asset) { mutableStateOf(asset?.note ?: "") }
+    var kind by remember(asset) { mutableIntStateOf(asset?.kind ?: 0) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete && asset != null) {
@@ -67,10 +68,23 @@ fun AssetDialog(
                         )
                     }
                 }
+                Text("账户类型：", style = MaterialTheme.typography.bodySmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = kind == 0, onClick = { kind = 0 },
+                        label = { Text("流水账户") })
+                    FilterChip(selected = kind == 1, onClick = { kind = 1 },
+                        label = { Text("估值资产") })
+                }
+                Text(
+                    if (kind == 0) "流水账户：填期初余额，之后记的账会自动加减"
+                    else "估值资产：填当前估值，记账不会改动它，更新估值时手动改这里",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("当前金额（元）") },
+                    label = { Text(if (kind == 0) "期初余额（元）" else "当前估值（元）") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -95,8 +109,8 @@ fun AssetDialog(
                 val name = category.trim()
                 if (name.isNotBlank() && cents != null) {
                     onSave(
-                        asset?.copy(category = name, amountCents = cents, note = note.trim(), updatedAt = System.currentTimeMillis())
-                            ?: Asset(category = name, amountCents = cents, note = note.trim())
+                        asset?.copy(category = name, amountCents = cents, note = note.trim(), kind = kind)
+                            ?: Asset(category = name, amountCents = cents, note = note.trim(), kind = kind)
                     )
                 }
             }) { Text("保存") }

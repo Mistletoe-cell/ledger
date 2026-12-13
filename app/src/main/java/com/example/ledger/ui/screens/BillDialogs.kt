@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.ledger.data.Asset
 import com.example.ledger.data.Bill
 import com.example.ledger.data.RecurringTemplate
 import java.math.BigDecimal
@@ -20,12 +21,13 @@ fun yuanToCents(s: String): Long? = s.toDoubleOrNull()?.let {
 }
 
 @Composable
-fun BillDialog(bill: Bill?, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
+fun BillDialog(bill: Bill?, assets: List<Asset>, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
                onDelete: ((Bill) -> Unit)? = null) {
     var amount by remember(bill) { mutableStateOf(bill?.amountCents?.let { "%.2f".format(it / 100.0) } ?: "") }
     var type by remember(bill) { mutableIntStateOf(bill?.type ?: 0) }
     var category by remember(bill) { mutableStateOf(bill?.category ?: "餐饮") }
     var note by remember(bill) { mutableStateOf(bill?.note ?: "") }
+    var assetId by remember(bill) { mutableLongStateOf(bill?.assetId ?: 0L) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     if (confirmDelete && bill != null) {
@@ -59,6 +61,13 @@ fun BillDialog(bill: Bill?, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
                         FilterChip(selected = category == it, onClick = { category = it }, label = { Text(it) })
                     }
                 }
+                Text("支付账户（可选，选了会实时计入该账户余额）：", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    FilterChip(selected = assetId == 0L, onClick = { assetId = 0L }, label = { Text("未指定") })
+                    assets.forEach { a ->
+                        FilterChip(selected = assetId == a.id, onClick = { assetId = a.id }, label = { Text(a.category) })
+                    }
+                }
                 OutlinedTextField(value = note, onValueChange = { note = it },
                     label = { Text("备注（可选）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (bill != null && onDelete != null) {
@@ -72,9 +81,9 @@ fun BillDialog(bill: Bill?, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
             TextButton(onClick = {
                 val cents = yuanToCents(amount)
                 if (cents != null && cents > 0) {
-                    onSave(bill?.copy(amountCents = cents, type = type, category = category, note = note)
+                    onSave(bill?.copy(amountCents = cents, type = type, category = category, note = note, assetId = assetId)
                         ?: Bill(amountCents = cents, type = type, category = category,
-                                date = System.currentTimeMillis(), note = note))
+                                date = System.currentTimeMillis(), note = note, assetId = assetId))
                 }
             }) { Text("保存") }
         },

@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ledger.data.AppDatabase
 import com.example.ledger.data.Asset
+import com.example.ledger.data.AssetBalance
 import com.example.ledger.data.Bill
 import com.example.ledger.data.BillRepository
 import com.example.ledger.data.ExportRepository
@@ -30,6 +31,7 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
     val budget = repo.budgetOfMonth().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val trend = repo.monthlyTrend.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val assets = repo.allAssets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val assetBalances = repo.assetBalances.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _searchResults = MutableStateFlow<List<Bill>>(emptyList())
     val searchResults: StateFlow<List<Bill>> = _searchResults

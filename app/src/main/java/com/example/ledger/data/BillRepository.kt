@@ -10,6 +10,7 @@ class BillRepository(private val db: AppDatabase) {
     val allTemplates: Flow<List<RecurringTemplate>> = db.recurringDao().getAll()
     val monthlyTrend: Flow<List<MonthlySum>> = db.billDao().getMonthlyTrend()
     val allAssets: Flow<List<Asset>> = db.assetDao().getAll()
+    val assetBalances: Flow<List<AssetBalance>> = db.assetDao().getBalances()
 
     fun budgetOfMonth(): Flow<Budget?> =
         db.budgetDao().observeForMonth(YearMonth.now().toString())
@@ -29,7 +30,10 @@ class BillRepository(private val db: AppDatabase) {
     suspend fun addTemplate(t: RecurringTemplate)  = db.recurringDao().insert(t)
     suspend fun deleteTemplate(t: RecurringTemplate) = db.recurringDao().delete(t)
     suspend fun addAsset(a: Asset)                 = db.assetDao().insert(a)
-    suspend fun updateAsset(a: Asset)              = db.assetDao().update(a)
+    /** 编辑资产视为一次"对账"：金额被重设为当前值，基准日推进到现在，之前的流水不再重复计入 */
+    suspend fun updateAsset(a: Asset)              = db.assetDao().update(
+        a.copy(baseDate = System.currentTimeMillis(), updatedAt = System.currentTimeMillis())
+    )
     suspend fun deleteAsset(a: Asset)              = db.assetDao().delete(a)
     suspend fun saveBudget(cents: Long) =
         db.budgetDao().save(Budget(month = YearMonth.now().toString(), amountCents = cents))

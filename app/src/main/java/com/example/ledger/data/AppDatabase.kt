@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [Bill::class, RecurringTemplate::class, Budget::class, Asset::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -105,9 +105,19 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 4→5：账单加支付账户关联；资产加类型(流水型/估值型)与期初日期。历史账单 assetId=0 归入未指定 */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE bills ADD COLUMN assetId INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_bills_assetId ON bills (assetId)")
+                db.execSQL("ALTER TABLE assets ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE assets ADD COLUMN baseDate INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ledger.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build().also { instance = it }
         }
     }
