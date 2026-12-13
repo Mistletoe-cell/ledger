@@ -9,6 +9,7 @@ class BillRepository(private val db: AppDatabase) {
     val allBills: Flow<List<Bill>> = db.billDao().getAll()
     val allTemplates: Flow<List<RecurringTemplate>> = db.recurringDao().getAll()
     val monthlyTrend: Flow<List<MonthlySum>> = db.billDao().getMonthlyTrend()
+    val allAssets: Flow<List<Asset>> = db.assetDao().getAll()
 
     fun budgetOfMonth(): Flow<Budget?> =
         db.budgetDao().observeForMonth(YearMonth.now().toString())
@@ -26,6 +27,9 @@ class BillRepository(private val db: AppDatabase) {
     suspend fun deleteBill(bill: Bill)             = db.billDao().delete(bill)
     suspend fun addTemplate(t: RecurringTemplate)  = db.recurringDao().insert(t)
     suspend fun deleteTemplate(t: RecurringTemplate) = db.recurringDao().delete(t)
+    suspend fun addAsset(a: Asset)                 = db.assetDao().insert(a)
+    suspend fun updateAsset(a: Asset)              = db.assetDao().update(a)
+    suspend fun deleteAsset(a: Asset)              = db.assetDao().delete(a)
     suspend fun saveBudget(cents: Long) =
         db.budgetDao().save(Budget(month = YearMonth.now().toString(), amountCents = cents))
     suspend fun searchBills(query: String) = db.billDao().search("%$query%")

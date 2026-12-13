@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [Bill::class, RecurringTemplate::class, Budget::class],
-    version = 3,
+    entities = [Bill::class, RecurringTemplate::class, Budget::class, Asset::class],
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun billDao(): BillDao
     abstract fun recurringDao(): RecurringDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun assetDao(): AssetDao
 
     companion object {
         @Volatile
@@ -89,9 +90,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 3→4：新增资产表，不动老数据 */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS assets (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        category TEXT NOT NULL,
+                        amountCents INTEGER NOT NULL,
+                        note TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL
+                    )
+                """.trimIndent())
+            }
+        }
+
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "ledger.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build().also { instance = it }
         }
     }

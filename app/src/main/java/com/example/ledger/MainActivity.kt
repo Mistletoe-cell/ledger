@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DateRange
@@ -18,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ledger.data.Asset
 import com.example.ledger.data.Bill
 import com.example.ledger.ui.BillViewModel
 import com.example.ledger.ui.screens.*
@@ -42,27 +44,35 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
     var editing by remember { mutableStateOf<Bill?>(null) }
     var showTemplate by remember { mutableStateOf(false) }
     var showBudget by remember { mutableStateOf(false) }
+    var showAsset by remember { mutableStateOf(false) }
+    var editingAsset by remember { mutableStateOf<Asset?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/csv")
     ) { uri -> if (uri != null) vm.exportBills(uri) }
 
+    // FAB 行为随标签切换：资产页加资产，其它页记一笔
+    val fabLabel = if (tab == 3) "添加资产" else "记一笔"
+
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAdd = true }, containerColor = MaterialTheme.colorScheme.primary) {
-                Icon(Icons.Default.Add, "记一笔")
-            }
+            FloatingActionButton(
+                onClick = { if (tab == 3) showAsset = true else showAdd = true },
+                containerColor = MaterialTheme.colorScheme.primary
+            ) { Icon(Icons.Default.Add, fabLabel) }
         },
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(selected = tab == 0, onClick = { tab = 0 },
-                    icon = { Icon(Icons.Default.Home, null) }, label = { Text("首页") })
+                    icon = { Icon(Icons.Default.Home, null) }, label = { Text("首页") }, alwaysShowLabel = true)
                 NavigationBarItem(selected = tab == 1, onClick = { tab = 1 },
-                    icon = { Icon(Icons.Default.List, null) }, label = { Text("账单") })
+                    icon = { Icon(Icons.Default.List, null) }, label = { Text("账单") }, alwaysShowLabel = true)
                 NavigationBarItem(selected = tab == 2, onClick = { tab = 2 },
-                    icon = { Icon(Icons.Default.DateRange, null) }, label = { Text("固定") })
+                    icon = { Icon(Icons.Default.DateRange, null) }, label = { Text("固定") }, alwaysShowLabel = true)
                 NavigationBarItem(selected = tab == 3, onClick = { tab = 3 },
-                    icon = { Icon(Icons.Default.BarChart, null) }, label = { Text("汇总") })
+                    icon = { Icon(Icons.Default.AccountBalanceWallet, null) }, label = { Text("资产") }, alwaysShowLabel = true)
+                NavigationBarItem(selected = tab == 4, onClick = { tab = 4 },
+                    icon = { Icon(Icons.Default.BarChart, null) }, label = { Text("汇总") }, alwaysShowLabel = true)
             }
         }
     ) { pad ->
@@ -74,7 +84,8 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
                     onBudget = { showBudget = true })
                 1 -> ListScreen(vm, onEdit = { editing = it })
                 2 -> RecurringScreen(vm, onAddTemplate = { showTemplate = true })
-                3 -> SummaryScreen(vm)
+                3 -> AssetScreen(vm, onAdd = { showAsset = true }, onEdit = { editingAsset = it })
+                4 -> SummaryScreen(vm)
             }
         }
     }
@@ -100,5 +111,16 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
         BudgetDialog(currentCents = current?.amountCents,
             onDismiss = { showBudget = false },
             onSave = { vm.saveBudget(it); showBudget = false })
+    }
+    if (showAsset) {
+        AssetDialog(asset = null,
+            onDismiss = { showAsset = false },
+            onSave = { vm.addAsset(it); showAsset = false })
+    }
+    editingAsset?.let { a ->
+        AssetDialog(asset = a,
+            onDismiss = { editingAsset = null },
+            onSave = { vm.updateAsset(it); editingAsset = null },
+            onDelete = { vm.deleteAsset(it); editingAsset = null })
     }
 }

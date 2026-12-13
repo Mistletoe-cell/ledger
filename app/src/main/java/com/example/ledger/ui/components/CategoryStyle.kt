@@ -36,3 +36,26 @@ object AmountColor {
     val expense = Color(0xFFE53935)
     val income = Color(0xFF43A047)
 }
+
+/** 资产分类调色板：自定义分类按名字哈希取色，保证同一名字颜色稳定 */
+private val ASSET_PALETTE = listOf(
+    Color(0xFF00897B), // teal
+    Color(0xFF42A5F5), // blue
+    Color(0xFFAB47BC), // purple
+    Color(0xFFFF7043), // orange
+    Color(0xFF66BB6A), // green
+    Color(0xFF26A69A), // cyan
+    Color(0xFFEC407A), // pink
+    Color(0xFFFFCA28), // amber
+    Color(0xFF5C6BC0), // indigo
+    Color(0xFF8D6E63)  // brown
+)
+
+/** 按分类名返回稳定颜色（同名恒同色），用于扇形图和图标 */
+fun assetColor(name: String): Color {
+    val idx = (name.hashCode() and 0x7FFFFFFF) % ASSET_PALETTE.size
+    return ASSET_PALETTE[idx]
+}
+
+/** 资产分类的图标首字：取分类名第一个字符 */
+fun assetIcon(name: String): String = name.trim().take(1).ifEmpty { "产" }

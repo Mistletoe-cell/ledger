@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ledger.data.AppDatabase
+import com.example.ledger.data.Asset
 import com.example.ledger.data.Bill
 import com.example.ledger.data.BillRepository
 import com.example.ledger.data.ExportRepository
@@ -24,6 +25,7 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
     val summary = repo.summaryOfMonth().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val budget = repo.budgetOfMonth().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     val trend = repo.monthlyTrend.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val assets = repo.allAssets.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _searchResults = MutableStateFlow<List<Bill>>(emptyList())
     val searchResults: StateFlow<List<Bill>> = _searchResults
@@ -38,6 +40,9 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
     fun addTemplate(t: RecurringTemplate) = viewModelScope.launch { repo.addTemplate(t) }
     fun deleteTemplate(t: RecurringTemplate) = viewModelScope.launch { repo.deleteTemplate(t) }
     fun saveBudget(cents: Long)           = viewModelScope.launch { repo.saveBudget(cents) }
+    fun addAsset(a: Asset)                = viewModelScope.launch { repo.addAsset(a) }
+    fun updateAsset(a: Asset)             = viewModelScope.launch { repo.updateAsset(a) }
+    fun deleteAsset(a: Asset)             = viewModelScope.launch { repo.deleteAsset(a) }
 
     fun search(query: String) = viewModelScope.launch {
         _searchResults.value = if (query.isBlank()) emptyList() else repo.searchBills(query)
