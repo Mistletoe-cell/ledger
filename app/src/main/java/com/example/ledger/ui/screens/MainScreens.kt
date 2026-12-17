@@ -35,6 +35,7 @@ import com.example.ledger.ui.components.AmountColor
 import com.example.ledger.ui.components.categoryStyle
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -166,6 +167,7 @@ fun ListScreen(vm: BillViewModel, onEdit: (Bill) -> Unit) {
 fun SummaryScreen(vm: BillViewModel) {
     val summary by vm.summary.collectAsState()
     val trend by vm.trend.collectAsState()
+    val bills by vm.bills.collectAsState()
     val total = summary.sumOf { it.totalCents }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("支出分析", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
@@ -206,6 +208,9 @@ fun SummaryScreen(vm: BillViewModel) {
                 }
             }
         }
+        item { Spacer(Modifier.height(8.dp)) }
+        item { Text("每日花费", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        item { DailySpendChart(bills) }
         item { Spacer(Modifier.height(8.dp)) }
         item { Text("近 6 个月趋势", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
         item { TrendChart(trend) }
@@ -278,6 +283,76 @@ fun DonutChart(data: List<CategorySum>, total: Long) {
                 style = Stroke(width = stroke.toPx(), cap = StrokeCap.Butt), size = sz
             )
             start += sweep
+        }
+    }
+}
+
+@Composable
+fun DailySpendChart(bills: List<Bill>) {
+    var rangeDays by remember { mutableIntStateOf(14) }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    // 按本地日期聚合支出（type=0），缺失的日期补 0，按时间从旧到新排列
+    val series = remember(bills, rangeDays, today) {
+        val sums = bills.asSequence()
+            .filter { it.type == 0 }
+            .map { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() to it.amountCents }
+            .groupingBy { it.first }.fold(0L) { acc, pair -> acc + pair.second }
+        (rangeDays - 1 downTo 0).map { i ->
+            val d = today.minusDays(i.toLong())
+            d to (sums[d] ?: 0L)
+        }
+    }
+    val max = series.maxOf { it.second }.coerceAtLeast(1L)
+    val total = series.sumOf { it.second }
+    val avg = total / rangeDays
+
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(
+            "合计 ¥${"%,.2f".format(total / 100.0)} · 日均 ¥${"%,.2f".format(avg / 100.0)}",
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(7, 14, 30).forEach { n ->
+                FilterChip(
+                    selected = rangeDays == n,
+                    onClick = { rangeDays = n },
+                    label = { Text("近${n}天", fontSize = 11.sp) }
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(130.dp)) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                series.forEachIndexed { idx, (date, cents) ->
+                    val ratio = (cents.toFloat() / max).coerceIn(0.01f, 1f)
+                    val isToday = date == today
+                    val labelEvery = if (rangeDays <= 7) 1 else if (rangeDays <= 14) 2 else 5
+                    val showLabel = isToday || idx % labelEvery == 0
+                    val label = if (rangeDays >= 30) "${date.dayOfMonth}" else "${date.monthValue}/${date.dayOfMonth}"
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(0.7f).fillMaxHeight(ratio)
+                                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                                .background(
+                                    if (isToday) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                )
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            if (showLabel) label else "",
+                            fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }
