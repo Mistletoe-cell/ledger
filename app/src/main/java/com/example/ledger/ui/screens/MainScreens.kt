@@ -306,6 +306,16 @@ fun DailySpendChart(bills: List<Bill>) {
     val max = series.maxOf { it.second }.coerceAtLeast(1L)
     val total = series.sumOf { it.second }
     val avg = total / rangeDays
+    // 柱顶金额缩写：万元用 k、千元保留一位小数，避免柱子太窄时文字重叠
+    fun shortAmount(cents: Long): String {
+        val yuan = cents / 100.0
+        return when {
+            yuan >= 10000 -> "${(yuan / 1000).toInt()}k"
+            yuan >= 1000 -> "%.1fk".format(yuan / 1000)
+            yuan >= 100 -> "%.0f".format(yuan)
+            else -> "%.1f".format(yuan)
+        }
+    }
 
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(
@@ -323,19 +333,31 @@ fun DailySpendChart(bills: List<Bill>) {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(130.dp)) {
+        Box(Modifier.fillMaxWidth().height(150.dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 series.forEachIndexed { idx, (date, cents) ->
-                    val ratio = (cents.toFloat() / max).coerceIn(0.01f, 1f)
+                    // 柱子最高占 82%，顶部留空间显示金额数字
+                    val ratio = (cents.toFloat() / max).coerceIn(0.01f, 0.82f)
                     val isToday = date == today
                     val labelEvery = if (rangeDays <= 7) 1 else if (rangeDays <= 14) 2 else 5
                     val showLabel = isToday || idx % labelEvery == 0
                     val label = if (rangeDays >= 30) "${date.dayOfMonth}" else "${date.monthValue}/${date.dayOfMonth}"
+                    // 有花费才显示金额；30 天档柱子窄，隔一根显示一次避免数字挤在一起
+                    val showAmount = cents > 0 && (rangeDays < 30 || isToday || idx % 2 == 0)
                     Column(
                         Modifier.weight(1f).fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Bottom
                     ) {
+                        // 柱顶金额数字
+                        Text(
+                            if (showAmount) shortAmount(cents) else "",
+                            fontSize = 8.sp,
+                            color = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1
+                        )
+                        Spacer(Modifier.height(2.dp))
                         Box(
                             Modifier.fillMaxWidth(0.7f).fillMaxHeight(ratio)
                                 .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
