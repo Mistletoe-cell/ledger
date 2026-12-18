@@ -3,6 +3,8 @@ package com.example.ledger.ui.screens
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -22,13 +24,25 @@ fun yuanToCents(s: String): Long? = s.toDoubleOrNull()?.let {
 
 @Composable
 fun BillDialog(bill: Bill?, assets: List<Asset>, onDismiss: () -> Unit, onSave: (Bill) -> Unit,
-               onDelete: ((Bill) -> Unit)? = null) {
+               onDelete: ((Bill) -> Unit)? = null, onAddAsset: ((Asset) -> Unit)? = null) {
     var amount by remember(bill) { mutableStateOf(bill?.amountCents?.let { "%.2f".format(it / 100.0) } ?: "") }
     var type by remember(bill) { mutableIntStateOf(bill?.type ?: 0) }
     var category by remember(bill) { mutableStateOf(bill?.category ?: "餐饮") }
     var note by remember(bill) { mutableStateOf(bill?.note ?: "") }
     var assetId by remember(bill) { mutableLongStateOf(bill?.assetId ?: 0L) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showQuickAdd by remember { mutableStateOf(false) }
+    var pendingAssetName by remember { mutableStateOf<String?>(null) }
+
+    // 新建账户后 assets 列表刷新，按名字找到新账户并自动选中
+    LaunchedEffect(assets, pendingAssetName) {
+        pendingAssetName?.let { name ->
+            assets.firstOrNull { it.category == name }?.let { created ->
+                assetId = created.id
+                pendingAssetName = null
+            }
+        }
+    }
 
     if (confirmDelete && bill != null) {
         AlertDialog(
@@ -67,6 +81,13 @@ fun BillDialog(bill: Bill?, assets: List<Asset>, onDismiss: () -> Unit, onSave: 
                     assets.forEach { a ->
                         FilterChip(selected = assetId == a.id, onClick = { assetId = a.id }, label = { Text(a.category) })
                     }
+                    // 现场新建账户：没有账户时也能直接建一个并自动选中
+                    FilterChip(
+                        selected = false,
+                        onClick = { showQuickAdd = true },
+                        label = { Text("＋新建账户") },
+                        leadingIcon = { Icon(Icons.Default.Add, null) }
+                    )
                 }
                 OutlinedTextField(value = note, onValueChange = { note = it },
                     label = { Text("备注（可选）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -86,6 +107,53 @@ fun BillDialog(bill: Bill?, assets: List<Asset>, onDismiss: () -> Unit, onSave: 
                                 date = System.currentTimeMillis(), note = note, assetId = assetId))
                 }
             }) { Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+
+    // 现场新建支付账户（叠加在记账弹窗之上）
+    if (showQuickAdd) {
+        QuickAddAssetDialog(
+            onDismiss = { showQuickAdd = false },
+            onSave = { newAsset ->
+                onAddAsset?.invoke(newAsset)
+                pendingAssetName = newAsset.category
+                showQuickAdd = false
+            }
+        )
+    }
+}
+
+/** 记账弹窗里用的精简建账户表单：只填名字和期初余额，默认流水账户 */
+@Composable
+private fun QuickAddAssetDialog(onDismiss: () -> Unit, onSave: (Asset) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var amount by remember { mutableStateOf("0") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("新建支付账户") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("账户名称（如：微信零钱、支付宝、工资卡）", style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf("微信零钱", "支付宝", "银行卡", "现金").forEach {
+                        FilterChip(selected = name == it, onClick = { name = it },
+                            label = { Text(it) }, modifier = Modifier.padding(end = 6.dp))
+                    }
+                }
+                OutlinedTextField(value = name, onValueChange = { name = it },
+                    label = { Text("账户名称") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = amount, onValueChange = { amount = it },
+                    label = { Text("期初余额（元）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("建成流水账户，之后记的账会自动加减余额。",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val cents = yuanToCents(amount) ?: 0L
+                if (name.isNotBlank()) onSave(Asset(category = name.trim(), amountCents = cents, kind = 0))
+            }) { Text("创建并选用") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
     )

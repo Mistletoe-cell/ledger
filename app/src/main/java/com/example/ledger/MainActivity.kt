@@ -104,13 +104,15 @@ fun LedgerApp(vm: BillViewModel = viewModel()) {
     if (showAdd) {
         BillDialog(bill = null, assets = assets,
             onDismiss = { showAdd = false },
-            onSave = { vm.addBill(it); showAdd = false })
+            onSave = { vm.addBill(it); showAdd = false },
+            onAddAsset = { vm.addAsset(it) })
     }
     editing?.let { bill ->
         BillDialog(bill = bill, assets = assets,
             onDismiss = { editing = null },
             onSave = { vm.updateBill(it); editing = null },
-            onDelete = { vm.deleteBill(it); editing = null })
+            onDelete = { vm.deleteBill(it); editing = null },
+            onAddAsset = { vm.addAsset(it) })
     }
     if (showTemplate) {
         TemplateDialog(
